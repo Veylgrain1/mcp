@@ -1,0 +1,14 @@
+{
+  "name": "veylgrain-mcp",
+  "version": "1.1.0",
+  "private": true,
+  "description": "Local stdio MCP adapter for the Veylgrain model API",
+  "type": "module",
+  "bin": { "veylgrain-mcp": "./server.mjs" },
+  "files": ["server.mjs", "tools.mjs", "client.mjs"],
+  "engines": { "node": ">=22" },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "1.32.2",
+    "zod": "4.6.7"
+  }
+}
