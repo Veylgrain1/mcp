@@ -59,7 +59,9 @@ A common stdio client configuration is shown below. Replace the script path with
 | `upload_media` | Local adapter reads a chosen file from the input directory. Hosted MCP accepts up to 2 MiB of inline base64. Use [multipart uploads](https://veylgrain.com/docs/uploads) for larger inputs. |
 | `save_asset` | Local adapter saves an owned asset to a new file within the output directory. Hosted clients can use authenticated asset URLs returned by the task API. |
 
-Start with a quote. Use the same model, operation and parameters when submitting. After receiving a task ID, check that ID for the result or for the next action.
+Start with a quote. Use the same model, operation and parameters when submitting. Save the task ID and call `get_generation` while the task is `queued` or `processing`. If the client stops waiting, resume with that ID. A task ends with `succeeded` or `failed`.
+
+The server sets `deadline_at` at acceptance. Images have 10 minutes and videos, including video tools, have 15 minutes. This includes queueing, safety checks, generation and delivery. Failed and timed-out tasks receive an automatic credit refund. The receipt shows `error_code`, `refunded_credits` and `net_credits`.
 
 ## Related projects
 

@@ -96,21 +96,33 @@ export class Veylgrain {
     const body = {model, operation, prompt, parameters, max_credits:checkBudget(max_credits)}
     return this.#request('/v1/generations', {body, privateCall:true, idempotencyKey, signal})
   }
-  async wait(id, {timeoutMs = 120000, intervalMs = 3000, signal} = {}) {
+  // Allow a full video deadline plus time to observe its final receipt.
+  async wait(id, {timeoutMs = 960000, intervalMs = 3000, signal} = {}) {
     if (!Number.isSafeInteger(timeoutMs) || timeoutMs < 1 || !Number.isSafeInteger(intervalMs) || intervalMs < 1) throw new RangeError('Use positive polling intervals and timeouts in milliseconds.')
     const deadline = Date.now() + timeoutMs
     const timeout = AbortSignal.timeout(timeoutMs)
     const stop = signal ? AbortSignal.any([signal, timeout]) : timeout
+    let job
     try {
       while (Date.now() < deadline) {
-        const job = await this.generation(id, stop)
-        if (['succeeded','failed','review'].includes(job.status)) return job
-        await sleep(Math.min(intervalMs, Math.max(0, deadline - Date.now())), undefined, {signal:stop})
+        let delay = intervalMs
+        try {
+          job = await this.generation(id, stop)
+          if (job.status === 'succeeded' || job.status === 'failed') return job
+        } catch (error) {
+          const retryable = error.name === 'TimeoutError' || [429, 500, 502, 503, 504, 524].includes(error.status)
+          if (stop.aborted || !retryable) throw error
+          if (Number(error.retryAfter) > 0) delay = Math.max(delay, Number(error.retryAfter) * 1000)
+        }
+        await sleep(Math.min(delay, Math.max(0, deadline - Date.now())), undefined, {signal:stop})
       }
     } catch (error) {
       if (!timeout.aborted || signal?.aborted) throw error
     }
-    throw new Error('Polling timed out. Resume generation ' + id + '.')
+    if (job) return job
+    throw Object.assign(new Error('Polling ended before a status arrived. Resume generation ' + id + '.'), {
+      code:'polling_timeout', task_id:id,
+    })
   }
   async upload(filename, signal) {
     const mime = media[path.extname(filename).slice(1).toLowerCase()]

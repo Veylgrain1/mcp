@@ -43,11 +43,11 @@ export function mediaServer(api, {read = true, create = false, creditLimit, uplo
   if (read) {
     register('get_credits','Read credit balance','Get available credits for the account that owns this API key.',
       {}, (_,signal)=>api.credits(signal))
-    register('get_generation','Check a task','Get status and authenticated result paths. Download within 30 days of completion. When content_expired is true, only the receipt remains.',
+    register('get_generation','Check a task','Read status, deadline_at and result paths. Poll the same ID while queued or processing. Only succeeded and failed are final. Download within 30 days of completion. When content_expired is true, only the receipt remains.',
       {id:taskId}, ({id},signal)=>api.generation(id,signal))
   }
   if (create) {
-    register('create_generation','Submit a billable generation','Submit one authorized job. Quote first. Reuse the same request ID and payload for retries.',
+    register('create_generation','Submit a billable generation','Submit one authorized job. Quote first. Reuse the same request ID and payload for retries. Check the returned task ID with get_generation. The server allows 10 minutes for images and 15 for videos, including queue time, and refunds expired jobs.',
       {model, operation, prompt:z.string().optional().describe('Use the selected model’s prompt bounds. Required unless promptRequired is false.'), parameters, max_credits:creditLimit === undefined ? budget : budget.optional(),
         idempotency_key:z.string().regex(/^[\x21-\x7e]{1,128}$/)},
       ({idempotency_key,max_credits,...body}, signal) => {
